@@ -8,14 +8,14 @@ Lightweight Docker image providing the **SDCC (Small Device C Compiler)** toolch
 
 ## 📋 Table of Contents
 
-- [Features](#-features)
-- [Quick Start](#-quick-start)
-- [Usage Examples](#-usage-examples)
-- [Version Tags](#-version-tags)
-- [GitHub Actions Integration](#-github-actions-integration)
-- [Building from Source](#-building-from-source)
-- [License](#-license)
-- [Support](#-support)
+- [Features](#features)
+- [Quick Start](#quick-start)
+- [Usage Examples](#usage-examples)
+- [Version Tags](#version-tags)
+- [GitHub Actions Integration](#github-actions-integration)
+- [Building from Source](#building-from-source)
+- [License](#license)
+- [Support](#support)
 
 ## ✨ Features
 
