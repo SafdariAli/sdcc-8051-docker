@@ -1,21 +1,26 @@
 name: Build and Publish Docker Image
 
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
+    inputs:
+      sdcc_snapshot:
+        description: 'SDCC Snapshot Version (e.g., 20260722-16705)'
+        required: false
+        default: '20260715-16701'
+        type: string
+      alpine_version:
+        description: 'Alpine Linux Version (e.g., 3.24.1)'
+        required: false
+        default: '3.24.1'
+        type: string
 
 jobs:
-
   docker:
-
     runs-on: ubuntu-latest
-
     permissions:
       contents: read
 
     steps:
-
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -28,30 +33,60 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build image
+      - name: Get versions
+        id: versions
         run: |
+          SDCC_VERSION="${{ github.event.inputs.sdcc_snapshot }}"
+          ALPINE_VERSION="${{ github.event.inputs.alpine_version }}"
+          
+          echo "🔨 Building with:"
+          echo "  SDCC: $SDCC_VERSION"
+          echo "  Alpine: $ALPINE_VERSION"
+          
+          echo "SDCC_VERSION=$SDCC_VERSION" >> $GITHUB_OUTPUT
+          echo "ALPINE_VERSION=$ALPINE_VERSION" >> $GITHUB_OUTPUT
+          echo "FULL_TAG=$SDCC_VERSION-alpine-$ALPINE_VERSION" >> $GITHUB_OUTPUT
+
+      - name: Build full version image
+        run: |
+          FULL_TAG="${{ steps.versions.outputs.FULL_TAG }}"
           docker build \
-            -t safdariali/sdcc-8051:latest \
-            -t safdariali/sdcc-8051:4.6.2 \
+            --build-arg SDCC_SNAPSHOT="${{ steps.versions.outputs.SDCC_VERSION }}" \
+            --build-arg ALPINE_VERSION="${{ steps.versions.outputs.ALPINE_VERSION }}" \
+            -t safdariali/sdcc-8051:"$FULL_TAG" \
             .
 
       - name: Test SDCC
         run: |
-          docker run --rm safdariali/sdcc-8051:4.6.2 sdcc --version
+          FULL_TAG="${{ steps.versions.outputs.FULL_TAG }}"
+          docker run --rm safdariali/sdcc-8051:"$FULL_TAG" sdcc --version
 
       - name: Test packihx
         run: |
-          docker run --rm safdariali/sdcc-8051:4.6.2 packihx
+          FULL_TAG="${{ steps.versions.outputs.FULL_TAG }}"
+          docker run --rm safdariali/sdcc-8051:"$FULL_TAG" packihx
 
       - name: Test sdobjcopy
         run: |
-          docker run --rm safdariali/sdcc-8051:4.6.2 \
-            sdobjcopy --help
+          FULL_TAG="${{ steps.versions.outputs.FULL_TAG }}"
+          docker run --rm safdariali/sdcc-8051:"$FULL_TAG" sdobjcopy --help
 
-      - name: Push latest
+      - name: Push full version image
+        if: success()
         run: |
+          FULL_TAG="${{ steps.versions.outputs.FULL_TAG }}"
+          docker push safdariali/sdcc-8051:"$FULL_TAG"
+
+      - name: Update latest tag
+        if: success()
+        run: |
+          FULL_TAG="${{ steps.versions.outputs.FULL_TAG }}"
+          echo "✅ All tests passed! Updating latest..."
+          docker tag safdariali/sdcc-8051:"$FULL_TAG" safdariali/sdcc-8051:latest
           docker push safdariali/sdcc-8051:latest
 
-      - name: Push version
+      - name: Send failure notification
+        if: failure()
         run: |
-          docker push safdariali/sdcc-8051:4.6.2
+          echo "❌ Build failed!"
+          echo "⚠️ Latest tag remains unchanged."

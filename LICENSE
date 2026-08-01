@@ -1,6 +1,6 @@
-MIT License
+# MIT License (for Packaging)
 
-Copyright (c) 2026 M. Ali Safdari
+Copyright (c) 2026 Mohammad-Ali Safdari
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +19,16 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+## Important Notice Regarding Included Software
+
+This Docker image includes the **SDCC (Small Device C Compiler)** which is
+licensed under the **GNU General Public License version 2.0 (GPLv2)** and 
+**GNU General Public License version 3.0 (GPLv3)**.
+
+The MIT license above applies **only to the packaging (Dockerfile, scripts, 
+and documentation)** provided in this repository. The SDCC software included 
+in this image is subject to its own license terms, which can be found at the 
+[official SDCC project](http://sdcc.sourceforge.net/).

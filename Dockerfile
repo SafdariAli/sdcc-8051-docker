@@ -1,8 +1,12 @@
 # ============================================================
 # Stage 1 - Build SDCC from source
 # ============================================================
-# Base image pinned for reproducible builds
-FROM alpine:3.24.1 AS builder
+# Define build arguments with default values
+ARG ALPINE_VERSION=3.24.1
+ARG SDCC_SNAPSHOT=20260715-16701
+
+# Use the Alpine version argument
+FROM alpine:${ALPINE_VERSION} AS builder
 
 # Install build dependencies
 RUN apk add --no-cache \
@@ -25,8 +29,7 @@ RUN apk add --no-cache \
 # Download SDCC development snapshot
 WORKDIR /tmp
 
-ARG SDCC_SNAPSHOT=20260715-16701
-
+# SDCC_SNAPSHOT is already defined as ARG, so we can use it directly
 RUN wget -O sdcc-src.tar.bz2 \
     "https://sourceforge.net/projects/sdcc/files/snapshot_builds/sdcc-src/sdcc-src-${SDCC_SNAPSHOT}.tar.bz2/download"
 
@@ -84,15 +87,16 @@ RUN make install DESTDIR=/tmp/install
 # ============================================================
 # Stage 2 - Runtime image
 # ============================================================
-# Base image pinned for reproducible builds
-FROM alpine:3.24.1
-
+# Use the same Alpine version argument for the final image
+FROM alpine:${ALPINE_VERSION}
 
 LABEL org.opencontainers.image.title="SDCC 8051 Toolchain"
 LABEL org.opencontainers.image.description="Lightweight SDCC toolchain for Intel MCS-51 on Alpine Linux."
 LABEL org.opencontainers.image.vendor="Mohammad-Ali Safdari"
-LABEL org.opencontainers.image.licenses="MIT"
+LABEL org.opencontainers.image.licenses="MIT AND GPL-2.0 AND GPL-3.0"
 LABEL org.opencontainers.image.source="https://github.com/SafdariAli/sdcc-8051-docker"
+LABEL org.opencontainers.image.version.sdcc="${SDCC_SNAPSHOT}"
+LABEL org.opencontainers.image.version.alpine="${ALPINE_VERSION}"
 
 RUN apk add --no-cache \
     libgcc \
