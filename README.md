@@ -73,7 +73,7 @@ docker run --rm -it -v "$(pwd):/src" -w /src safdariali/sdcc-8051:latest /bin/sh
 | Tag                                    | Description                                      | Example                                                       |
 |:---------------------------------------|:-------------------------------------------------|:--------------------------------------------------------------|
 | `latest`                               | Latest stable build                              | `safdariali/sdcc-8051:latest`                                 |
-| `YYYYMMDD-XXXXX-alpine-X.Y.Z`          | Full version with SDCC snapshot and Alpine version | `safdariali/sdcc-8051:20260722-16705-alpine-3.24.1`          |
+| `YYYYMMDD-XXXXX-alpine-X.Y.Z`          | Full version with SDCC snapshot and Alpine version | `safdariali/sdcc-8051:20260715-16701-alpine-3.24.1`          |
 
 **Note:** The full version tag is automatically generated and includes both SDCC snapshot and Alpine versions for precise tracking.
 

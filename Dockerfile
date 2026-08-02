@@ -8,6 +8,8 @@ ARG SDCC_SNAPSHOT=20260715-16701
 # Use the Alpine version argument
 FROM alpine:${ALPINE_VERSION} AS builder
 
+ARG SDCC_SNAPSHOT
+ARG ALPINE_VERSION
 
 ENV SDCC_SNAPSHOT=${SDCC_SNAPSHOT}
 ENV ALPINE_VERSION=${ALPINE_VERSION}
@@ -33,9 +35,8 @@ RUN apk add --no-cache \
 # Download SDCC development snapshot
 WORKDIR /tmp
 
-# SDCC_SNAPSHOT is already defined as ARG, so we can use it directly
 RUN wget -O sdcc-src.tar.bz2 \
-    "https://sourceforge.net/projects/sdcc/files/snapshot_builds/sdcc-src/sdcc-src-${SDCC_SNAPSHOT}.tar.bz2/download"
+   "https://sourceforge.net/projects/sdcc/files/snapshot_builds/sdcc-src/sdcc-src-${SDCC_SNAPSHOT}.tar.bz2/download"
 
 RUN tar -xjf sdcc-src.tar.bz2 && rm sdcc-src.tar.bz2
 
@@ -93,6 +94,9 @@ RUN make install DESTDIR=/tmp/install
 # ============================================================
 # Use the same Alpine version argument for the final image
 FROM alpine:${ALPINE_VERSION}
+
+ARG SDCC_SNAPSHOT
+ARG ALPINE_VERSION
 
 ENV SDCC_SNAPSHOT=${SDCC_SNAPSHOT}
 ENV ALPINE_VERSION=${ALPINE_VERSION}
