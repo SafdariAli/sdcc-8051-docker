@@ -8,8 +8,8 @@ ARG SDCC_SNAPSHOT=20260715-16701
 # Use the Alpine version argument
 FROM alpine:${ALPINE_VERSION} AS builder
 
-ARG SDCC_SNAPSHOT
-ARG ALPINE_VERSION
+ENV SDCC_SNAPSHOT=${SDCC_SNAPSHOT}
+ENV ALPINE_VERSION=${ALPINE_VERSION}
 
 # Install build dependencies
 RUN apk add --no-cache \
@@ -93,8 +93,8 @@ RUN make install DESTDIR=/tmp/install
 # Use the same Alpine version argument for the final image
 FROM alpine:${ALPINE_VERSION}
 
-ARG SDCC_SNAPSHOT
-ARG ALPINE_VERSION
+ENV SDCC_SNAPSHOT=${SDCC_SNAPSHOT}
+ENV ALPINE_VERSION=${ALPINE_VERSION}
 
 LABEL org.opencontainers.image.title="SDCC 8051 Toolchain"
 LABEL org.opencontainers.image.description="Lightweight SDCC toolchain for Intel MCS-51 on Alpine Linux."
