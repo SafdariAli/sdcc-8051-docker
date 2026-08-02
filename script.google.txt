@@ -59,50 +59,56 @@ function getSDCCVersion() {
 }
 
 // ============================================
-// Function 2: Get latest Alpine version from official Alpine website
+// Function 2: Get latest Alpine version from multiple sources
 // ============================================
 
 function getLatestAlpineVersion() {
   try {
-    Logger.log('Fetching latest Alpine version from Alpine Linux website...');
+    Logger.log('Fetching latest Alpine version...');
     
-    const url = 'https://alpinelinux.org/downloads/';
-    
-    const options = {
-      'muteHttpExceptions': true,
-      'headers': {
-        'User-Agent': 'Mozilla/5.0 (compatible; GoogleAppsScript)'
+    // getversion from Docker Hub
+    try {
+      const url = 'https://hub.docker.com/v2/repositories/library/alpine/tags?page_size=50';
+      const response = UrlFetchApp.fetch(url, {
+        'muteHttpExceptions': true,
+        'headers': {'Accept': 'application/json'}
+      });
+      
+      if (response.getResponseCode() === 200) {
+        const data = JSON.parse(response.getContentText());
+        let latestVersion = null;
+        let latestValue = 0;
+        
+        for (const result of data.results) {
+          const tag = result.name;
+          if (tag.match(/^\d+\.\d+\.\d+$/)) {
+            const parts = tag.split('.').map(Number);
+            const value = parts[0] * 10000 + parts[1] * 100 + parts[2];
+            if (value > latestValue) {
+              latestValue = value;
+              latestVersion = tag;
+            }
+          }
+        }
+        
+        if (latestVersion) {
+          Logger.log('✅ Latest Alpine version from docker: ' + latestVersion);
+          return latestVersion;
+        }
       }
-    };
-    
-    const response = UrlFetchApp.fetch(url, options);
-    const html = response.getContentText();
-    
-    if (response.getResponseCode() !== 200) {
-      Logger.log('❌ Error: Response code ' + response.getResponseCode());
-      return null;
+    } catch (e) {
+      Logger.log('⚠️ Could not fetch from Docker Hub: ' + e.toString());
     }
     
-    // Search for latest stable version (e.g., "Latest Stable Version: 3.24.1")
-    const pattern = /Latest Stable Version[:]?\s*(\d+\.\d+\.\d+)/i;
-    const match = html.match(pattern);
-    
-    if (match && match[1]) {
-      Logger.log('✅ Latest Alpine version: ' + match[1]);
-      return match[1];
-    }
-    
-    // Alternative: Try another pattern
-    const altPattern = /alpine-(\d+\.\d+\.\d+)-x86_64\.iso/;
-    const altMatch = html.match(altPattern);
-    
-    if (altMatch && altMatch[1]) {
-      Logger.log('✅ Latest Alpine version: ' + altMatch[1]);
-      return altMatch[1];
+    // Method 3: From GitHub (Dockerfile)
+    const githubVersion = getAlpineVersionFromGitHub();
+    if (githubVersion) {
+      Logger.log('✅ Alpine version from GitHub: ' + githubVersion);
+      return githubVersion;
     }
     
     Logger.log('⚠️ Could not find Alpine version, using default');
-    return '3.24.1'; // Default fallback
+    return '3.24.1';
     
   } catch (error) {
     Logger.log('❌ Error fetching Alpine version: ' + error.toString());
