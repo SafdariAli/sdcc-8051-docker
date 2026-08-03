@@ -132,12 +132,14 @@ cd sdcc-8051-docker
 ```
 
 ### Build with custom versions
+#### Build SDCC Docker image locally on Windows
 ```bash
-docker build \
-  --build-arg SDCC_SNAPSHOT=20260722-16705 \
-  --build-arg ALPINE_VERSION=3.24.1 \
-  -t safdariali/sdcc-8051:custom \
-  .
+.\build-sdcc-local.ps1 -SDCCVersion "20260715-16701" -AlpineVersion "3.24.1"
+```
+
+#### Build SDCC Docker image locally on Linux
+```bash
+./build-sdcc-local.sh --SDCCVersion "20260715-16701" --AlpineVersion "3.24.1"
 ```
 
 ### Run tests
