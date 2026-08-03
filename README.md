@@ -150,7 +150,7 @@ docker run --rm safdariali/sdcc-8051:latest packihx
 docker run --rm safdariali/sdcc-8051:latest sdobjcopy --help
 ```
 
-##📄 License
+## 📄 License
 
 This repository contains two distinct parts with different licenses:
 
