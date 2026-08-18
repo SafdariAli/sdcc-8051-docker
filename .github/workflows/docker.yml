@@ -8,6 +8,7 @@ on:
         required: false
         default: '20260715-16701'
         type: string
+
       alpine_version:
         description: 'Alpine Linux Version (e.g., 3.24.1)'
         required: false
@@ -17,6 +18,7 @@ on:
 jobs:
   docker:
     runs-on: ubuntu-latest
+
     permissions:
       contents: read
 
@@ -38,14 +40,25 @@ jobs:
         run: |
           SDCC_VERSION="${{ github.event.inputs.sdcc_snapshot }}"
           ALPINE_VERSION="${{ github.event.inputs.alpine_version }}"
-          
+
+          FULL_TAG="${SDCC_VERSION}-alpine-${ALPINE_VERSION}"
+          CMAKE_TAG="${FULL_TAG}-cmake"
+
           echo "🔨 Building with:"
-          echo "  SDCC: $SDCC_VERSION"
+          echo "  SDCC:   $SDCC_VERSION"
           echo "  Alpine: $ALPINE_VERSION"
-          
-          echo "SDCC_VERSION=$SDCC_VERSION" >> $GITHUB_OUTPUT
-          echo "ALPINE_VERSION=$ALPINE_VERSION" >> $GITHUB_OUTPUT
-          echo "FULL_TAG=$SDCC_VERSION-alpine-$ALPINE_VERSION" >> $GITHUB_OUTPUT
+          echo "  Tag:    $FULL_TAG"
+          echo "  CMake:  $CMAKE_TAG"
+
+          echo "SDCC_VERSION=$SDCC_VERSION" >> "$GITHUB_OUTPUT"
+          echo "ALPINE_VERSION=$ALPINE_VERSION" >> "$GITHUB_OUTPUT"
+          echo "FULL_TAG=$FULL_TAG" >> "$GITHUB_OUTPUT"
+          echo "CMAKE_TAG=$CMAKE_TAG" >> "$GITHUB_OUTPUT"
+
+      # ------------------------------------------------------------
+      # Build SDCC base image
+      # ------------------------------------------------------------
+
       - name: Build SDCC image
         run: |
           FULL_TAG="${{ steps.versions.outputs.FULL_TAG }}"
@@ -57,68 +70,104 @@ jobs:
             -t safdariali/sdcc-8051:"$FULL_TAG" \
             .
 
+      # ------------------------------------------------------------
+      # Build SDCC + CMake + Ninja image
+      # ------------------------------------------------------------
+
       - name: Build SDCC + CMake + Ninja image
         run: |
-          FULL_TAG="${{ steps.versions.outputs.FULL_TAG }}"
+          CMAKE_TAG="${{ steps.versions.outputs.CMAKE_TAG }}"
 
           docker build \
             --target sdcc-cmake \
             --build-arg SDCC_SNAPSHOT="${{ steps.versions.outputs.SDCC_VERSION }}" \
             --build-arg ALPINE_VERSION="${{ steps.versions.outputs.ALPINE_VERSION }}" \
-            -t safdariali/sdcc-8051-cmake:"$FULL_TAG" \
+            -t safdariali/sdcc-8051:"$CMAKE_TAG" \
             .
+
+      # ------------------------------------------------------------
+      # Tests
+      # ------------------------------------------------------------
 
       - name: Test SDCC
         run: |
           FULL_TAG="${{ steps.versions.outputs.FULL_TAG }}"
-          docker run --rm safdariali/sdcc-8051:"$FULL_TAG" sdcc --version
+
+          docker run --rm \
+            safdariali/sdcc-8051:"$FULL_TAG" \
+            sdcc --version
 
       - name: Test packihx
         run: |
           FULL_TAG="${{ steps.versions.outputs.FULL_TAG }}"
-          docker run --rm safdariali/sdcc-8051:"$FULL_TAG" packihx
+
+          docker run --rm \
+            safdariali/sdcc-8051:"$FULL_TAG" \
+            packihx
 
       - name: Test sdobjcopy
         run: |
           FULL_TAG="${{ steps.versions.outputs.FULL_TAG }}"
-          docker run --rm safdariali/sdcc-8051:"$FULL_TAG" sdobjcopy --help
+
+          docker run --rm \
+            safdariali/sdcc-8051:"$FULL_TAG" \
+            sdobjcopy --help
 
       - name: Test CMake and Ninja
         run: |
-          FULL_TAG="${{ steps.versions.outputs.FULL_TAG }}"
+          CMAKE_TAG="${{ steps.versions.outputs.CMAKE_TAG }}"
 
           docker run --rm \
-            safdariali/sdcc-8051-cmake:"$FULL_TAG" \
+            safdariali/sdcc-8051:"$CMAKE_TAG" \
             sh -c "cmake --version && ninja --version && sdcc --version"
+
+      # ------------------------------------------------------------
+      # Push immutable versioned tags
+      # ------------------------------------------------------------
 
       - name: Push versioned images
         if: success()
         run: |
           FULL_TAG="${{ steps.versions.outputs.FULL_TAG }}"
+          CMAKE_TAG="${{ steps.versions.outputs.CMAKE_TAG }}"
+
+          echo "📦 Pushing versioned images..."
 
           docker push safdariali/sdcc-8051:"$FULL_TAG"
-          docker push safdariali/sdcc-8051-cmake:"$FULL_TAG"
+          docker push safdariali/sdcc-8051:"$CMAKE_TAG"
+
+      # ------------------------------------------------------------
+      # Update floating tags
+      # ------------------------------------------------------------
 
       - name: Update latest tags
         if: success()
         run: |
           FULL_TAG="${{ steps.versions.outputs.FULL_TAG }}"
+          CMAKE_TAG="${{ steps.versions.outputs.CMAKE_TAG }}"
 
-          echo "✅ All tests passed! Updating latest tags..."
+          echo "✅ All tests passed!"
+          echo "🏷️ Updating latest tags..."
 
+          # Base image
           docker tag \
             safdariali/sdcc-8051:"$FULL_TAG" \
             safdariali/sdcc-8051:latest
 
+          # CMake + Ninja image
           docker tag \
-            safdariali/sdcc-8051-cmake:"$FULL_TAG" \
-            safdariali/sdcc-8051-cmake:latest
+            safdariali/sdcc-8051:"$CMAKE_TAG" \
+            safdariali/sdcc-8051:cmake
 
           docker push safdariali/sdcc-8051:latest
-          docker push safdariali/sdcc-8051-cmake:latest
+          docker push safdariali/sdcc-8051:cmake
+
+      # ------------------------------------------------------------
+      # Failure notification
+      # ------------------------------------------------------------
 
       - name: Send failure notification
         if: failure()
         run: |
           echo "❌ Build failed!"
-          echo "⚠️ Latest tag remains unchanged."
+          echo "⚠️ Latest tags remain unchanged."
