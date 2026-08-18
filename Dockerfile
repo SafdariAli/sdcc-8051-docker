@@ -90,10 +90,10 @@ RUN make -j"$(nproc)"
 RUN make install DESTDIR=/tmp/install
 
 # ============================================================
-# Stage 2 - Runtime image
+# Stage 2 - Base Runtime image
 # ============================================================
 # Use the same Alpine version argument for the final image
-FROM alpine:${ALPINE_VERSION}
+FROM alpine:${ALPINE_VERSION} AS sdcc-base
 
 ARG SDCC_SNAPSHOT
 ARG ALPINE_VERSION
@@ -121,5 +121,26 @@ ENV SDCC_HOME="/usr/local"
 
 # Verify installation during image build
 RUN sdcc --version
+
+# ============================================================
+# Stage 3 - SDCC only
+# ============================================================
+
+FROM sdcc-base AS sdcc
+
+CMD ["sdcc", "--version"]
+
+
+# ============================================================
+# Stage 4 - SDCC + CMake + Ninja
+# ============================================================
+
+FROM sdcc-base AS sdcc-cmake
+
+RUN apk add --no-cache \
+    cmake \
+    ninja
+
+RUN cmake --version && ninja --version
 
 CMD ["sdcc", "--version"]

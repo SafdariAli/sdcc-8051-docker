@@ -1,4 +1,4 @@
-name: Build and Publish Docker Image
+name: Build and Publish Docker Images
 
 on:
   workflow_dispatch:
@@ -46,14 +46,26 @@ jobs:
           echo "SDCC_VERSION=$SDCC_VERSION" >> $GITHUB_OUTPUT
           echo "ALPINE_VERSION=$ALPINE_VERSION" >> $GITHUB_OUTPUT
           echo "FULL_TAG=$SDCC_VERSION-alpine-$ALPINE_VERSION" >> $GITHUB_OUTPUT
-
-      - name: Build full version image
+      - name: Build SDCC image
         run: |
           FULL_TAG="${{ steps.versions.outputs.FULL_TAG }}"
+
           docker build \
+            --target sdcc \
             --build-arg SDCC_SNAPSHOT="${{ steps.versions.outputs.SDCC_VERSION }}" \
             --build-arg ALPINE_VERSION="${{ steps.versions.outputs.ALPINE_VERSION }}" \
             -t safdariali/sdcc-8051:"$FULL_TAG" \
+            .
+
+      - name: Build SDCC + CMake + Ninja image
+        run: |
+          FULL_TAG="${{ steps.versions.outputs.FULL_TAG }}"
+
+          docker build \
+            --target sdcc-cmake \
+            --build-arg SDCC_SNAPSHOT="${{ steps.versions.outputs.SDCC_VERSION }}" \
+            --build-arg ALPINE_VERSION="${{ steps.versions.outputs.ALPINE_VERSION }}" \
+            -t safdariali/sdcc-8051-cmake:"$FULL_TAG" \
             .
 
       - name: Test SDCC
@@ -71,19 +83,39 @@ jobs:
           FULL_TAG="${{ steps.versions.outputs.FULL_TAG }}"
           docker run --rm safdariali/sdcc-8051:"$FULL_TAG" sdobjcopy --help
 
-      - name: Push full version image
-        if: success()
+      - name: Test CMake and Ninja
         run: |
           FULL_TAG="${{ steps.versions.outputs.FULL_TAG }}"
-          docker push safdariali/sdcc-8051:"$FULL_TAG"
 
-      - name: Update latest tag
+          docker run --rm \
+            safdariali/sdcc-8051-cmake:"$FULL_TAG" \
+            sh -c "cmake --version && ninja --version && sdcc --version"
+
+      - name: Push versioned images
         if: success()
         run: |
           FULL_TAG="${{ steps.versions.outputs.FULL_TAG }}"
-          echo "✅ All tests passed! Updating latest..."
-          docker tag safdariali/sdcc-8051:"$FULL_TAG" safdariali/sdcc-8051:latest
+
+          docker push safdariali/sdcc-8051:"$FULL_TAG"
+          docker push safdariali/sdcc-8051-cmake:"$FULL_TAG"
+
+      - name: Update latest tags
+        if: success()
+        run: |
+          FULL_TAG="${{ steps.versions.outputs.FULL_TAG }}"
+
+          echo "✅ All tests passed! Updating latest tags..."
+
+          docker tag \
+            safdariali/sdcc-8051:"$FULL_TAG" \
+            safdariali/sdcc-8051:latest
+
+          docker tag \
+            safdariali/sdcc-8051-cmake:"$FULL_TAG" \
+            safdariali/sdcc-8051-cmake:latest
+
           docker push safdariali/sdcc-8051:latest
+          docker push safdariali/sdcc-8051-cmake:latest
 
       - name: Send failure notification
         if: failure()
